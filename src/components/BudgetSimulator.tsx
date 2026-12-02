@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Eye,
   EyeOff,
+  MessageCircle,
   Minus,
   Plus,
   Printer,
@@ -19,7 +22,14 @@ import {
   ShirtSizeCode,
   SimulatorInput,
 } from '../types/pricing';
-import { formatBRL, formatCm, formatPercent } from '../utils/calculator';
+import {
+  buildWhatsAppSummary,
+  buildWhatsAppUrl,
+  formatBRL,
+  formatCm,
+  formatPercent,
+  normalizeWhatsAppPhone,
+} from '../utils/calculator';
 import { DtfRollVisualizer } from './DtfRollVisualizer';
 
 interface BudgetSimulatorProps {
@@ -47,6 +57,12 @@ export const BudgetSimulator: React.FC<BudgetSimulatorProps> = ({
   onCopyWhatsApp,
   copiedWhatsApp,
 }) => {
+  const [showMessagePreview, setShowMessagePreview] = useState(false);
+
+  const whatsappMessage = buildWhatsAppSummary(input, quote);
+  const whatsappUrl = buildWhatsAppUrl(input.customerPhone, whatsappMessage);
+  const normalizedPhone = normalizeWhatsAppPhone(input.customerPhone);
+
   const updatePrintArea = (
     key: 'front' | 'back' | 'customName' | 'customNumber' | 'sleeveLeft' | 'sleeveRight',
     patch: Partial<PrintAreaConfig>
@@ -775,6 +791,56 @@ export const BudgetSimulator: React.FC<BudgetSimulatorProps> = ({
                   className="mt-2 h-9 w-full rounded-lg border border-white/12 bg-[#09090B] px-3 text-sm text-white placeholder:text-zinc-600 focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
+
+              <div>
+                <label
+                  htmlFor="sim-phone"
+                  className="block text-xs font-medium text-zinc-300"
+                >
+                  WhatsApp do Cliente (DDD + Número)
+                </label>
+                <input
+                  id="sim-phone"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="(11) 99999-9999"
+                  value={input.customerPhone || ''}
+                  onChange={(e) =>
+                    onChangeInput((prev) => ({
+                      ...prev,
+                      customerPhone: e.target.value,
+                    }))
+                  }
+                  className="font-mono-num mt-2 h-9 w-full rounded-lg border border-white/12 bg-[#09090B] px-3 text-sm text-white placeholder:text-zinc-600 focus:border-[#D4AF37] focus:outline-none"
+                />
+                {normalizedPhone && (
+                  <p className="font-mono-num mt-1 text-[11px] text-[#E9C964]">
+                    Envio direto para +{normalizedPhone}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="sim-notes"
+                  className="block text-xs font-medium text-zinc-300"
+                >
+                  Observações / Prazo (opcional)
+                </label>
+                <input
+                  id="sim-notes"
+                  type="text"
+                  placeholder="Ex: Produção em 7 dias úteis"
+                  value={input.notes || ''}
+                  onChange={(e) =>
+                    onChangeInput((prev) => ({
+                      ...prev,
+                      notes: e.target.value,
+                    }))
+                  }
+                  className="mt-2 h-9 w-full rounded-lg border border-white/12 bg-[#09090B] px-3 text-sm text-white placeholder:text-zinc-600 focus:border-[#D4AF37] focus:outline-none"
+                />
+              </div>
             </div>
           </section>
 
@@ -849,41 +915,86 @@ export const BudgetSimulator: React.FC<BudgetSimulatorProps> = ({
             )}
 
             {/* Action Buttons */}
-            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={onSaveQuote}
-                className="gold-gradient-bg inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold text-[#09090B] transition-opacity hover:opacity-95 whitespace-nowrap"
+            <div className="mt-5 space-y-2.5">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gold-gradient-bg inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold text-[#09090B] transition-opacity hover:opacity-95 whitespace-nowrap"
               >
-                <Save className="h-4 w-4" />
-                Salvar Orçamento
-              </button>
-              <button
-                type="button"
-                onClick={onCopyWhatsApp}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 bg-[#09090B] px-4 py-2.5 text-xs font-semibold text-[#E9C964] transition-colors hover:bg-[#D4AF37]/10 whitespace-nowrap"
-              >
-                {copiedWhatsApp ? (
-                  <>
-                    <Check className="h-4 w-4 text-emerald-400" />
-                    Copiado!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" />
-                    Copiar WhatsApp
-                  </>
-                )}
-              </button>
+                <MessageCircle className="h-4 w-4" />
+                {normalizedPhone
+                  ? 'Enviar para WhatsApp do Cliente'
+                  : 'Enviar Orçamento via WhatsApp'}
+              </a>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={onSaveQuote}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 bg-[#09090B] px-4 py-2 text-xs font-semibold text-[#E9C964] transition-colors hover:bg-[#D4AF37]/10 whitespace-nowrap"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  Salvar Orçamento
+                </button>
+                <button
+                  type="button"
+                  onClick={onCopyWhatsApp}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/12 bg-[#09090B] px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-[#D4AF37]/40 hover:text-white whitespace-nowrap"
+                >
+                  {copiedWhatsApp ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copiar Texto
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#09090B] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Imprimir / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMessagePreview((v) => !v)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#09090B] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+                >
+                  {showMessagePreview ? (
+                    <>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                      Ocultar Prévia
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      Prévia WhatsApp
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#09090B] px-4 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Imprimir / Salvar PDF
-            </button>
+
+            {showMessagePreview && (
+              <div className="mt-3 rounded-lg border border-white/10 bg-[#09090B] p-3">
+                <div className="mb-1.5 text-[11px] font-medium text-[#E9C964]">
+                  Mensagem que será enviada no WhatsApp:
+                </div>
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-zinc-200">
+                  {whatsappMessage}
+                </pre>
+              </div>
+            )}
           </div>
 
           {/* Admin 4-Pillar Separation: Custo, Preço de Venda, Lucro, Margem */}

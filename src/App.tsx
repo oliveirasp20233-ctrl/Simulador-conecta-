@@ -103,6 +103,7 @@ export default function App() {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       createdAt: new Date().toISOString(),
       customerName: input.customerName?.trim() || 'Cliente Avulso',
+      customerPhone: input.customerPhone?.trim() || '',
       input: JSON.parse(JSON.stringify(input)) as SimulatorInput,
       summary: {
         qualityName: quote.quality.name,
@@ -471,6 +472,7 @@ export default function App() {
           {activeTab === 'quotes' && (
             <SavedQuotes
               quotes={savedQuotes}
+              config={config}
               showAdminFinancials={showAdminFinancials}
               onLoadQuote={handleLoadSavedQuote}
               onDeleteQuote={handleDeleteSavedQuote}

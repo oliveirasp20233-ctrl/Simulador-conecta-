@@ -444,6 +444,30 @@ export function formatCm(value: number, decimals = 1): string {
   return `${Number.isInteger(safe) ? safe : safe.toFixed(decimals).replace('.', ',')} cm`;
 }
 
+export function normalizeWhatsAppPhone(rawPhone?: string): string {
+  if (!rawPhone) return '';
+  const digits = rawPhone.replace(/\D/g, '').replace(/^0+/, '');
+  if (!digits) return '';
+  if (digits.length === 10 || digits.length === 11) {
+    return `55${digits}`;
+  }
+  return digits;
+}
+
+export function formatPhoneBR(rawPhone?: string): string {
+  if (!rawPhone) return '';
+  const digits = rawPhone.replace(/\D/g, '');
+  if (!digits) return '';
+  const local = digits.startsWith('55') && digits.length > 11 ? digits.slice(2) : digits;
+  if (local.length === 11) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  }
+  if (local.length === 10) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  }
+  return rawPhone;
+}
+
 export function buildWhatsAppSummary(
   input: SimulatorInput,
   quote: QuoteBreakdown
@@ -456,13 +480,15 @@ export function buildWhatsAppSummary(
     prints.push(`• Costas (${input.back.widthCm}×${input.back.heightCm} cm)`);
   }
   if (input.customName.enabled) {
+    const ref = input.customNameText?.trim() ? ` "${input.customNameText.trim()}"` : '';
     prints.push(
-      `• Nome personalizado (${input.customName.widthCm}×${input.customName.heightCm} cm)`
+      `• Nome personalizado${ref} (${input.customName.widthCm}×${input.customName.heightCm} cm)`
     );
   }
   if (input.customNumber.enabled) {
+    const ref = input.customNumberText?.trim() ? ` #${input.customNumberText.trim()}` : '';
     prints.push(
-      `• Número (${input.customNumber.widthCm}×${input.customNumber.heightCm} cm)`
+      `• Número${ref} (${input.customNumber.widthCm}×${input.customNumber.heightCm} cm)`
     );
   }
   if (input.sleeveLeft.enabled) {
@@ -478,7 +504,7 @@ export function buildWhatsAppSummary(
 
   const lines = [
     `*ORÇAMENTO COMERCIAL — CONECTA 5.0*`,
-    input.customerName ? `Cliente: ${input.customerName}` : null,
+    input.customerName?.trim() ? `Cliente: ${input.customerName.trim()}` : null,
     `Malha: *${quote.quality.name}* · Tamanho *${quote.size.code}* (${quote.size.widthCm}×${quote.size.heightCm} cm)`,
     `Quantidade: *${quote.quantity} ${quote.quantity === 1 ? 'unidade' : 'unidades'}*`,
     ``,
@@ -488,8 +514,20 @@ export function buildWhatsAppSummary(
     `Valor unitário: *${formatBRL(quote.finalUnitPrice)}*`,
     quote.discountAmount > 0 ? `Desconto aplicado: -${formatBRL(quote.discountAmount)}` : null,
     `Total do pedido: *${formatBRL(quote.orderTotal)}*`,
-    input.notes ? `\nObs.: ${input.notes}` : null,
+    input.notes?.trim() ? `\nObs.: ${input.notes.trim()}` : null,
   ].filter((x) => x !== null);
 
   return lines.join('\n');
 }
+
+export function buildWhatsAppUrl(
+  rawPhone: string | undefined,
+  message: string
+): string {
+  const normalized = normalizeWhatsAppPhone(rawPhone);
+  const encoded = encodeURIComponent(message);
+  return normalized
+    ? `https://wa.me/${normalized}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
+}
+

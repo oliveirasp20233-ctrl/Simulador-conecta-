@@ -95,6 +95,7 @@ export const DEFAULT_SIMULATOR_INPUT: SimulatorInput = {
   discountType: 'percent',
   discountValue: 0,
   customerName: '',
+  customerPhone: '',
   notes: '',
 };
 

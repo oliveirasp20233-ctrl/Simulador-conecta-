@@ -68,6 +68,7 @@ export interface SimulatorInput {
   discountType: DiscountType;
   discountValue: number;
   customerName?: string;
+  customerPhone?: string;
   notes?: string;
 }
 
@@ -144,6 +145,7 @@ export interface SavedQuote {
   id: string;
   createdAt: string;
   customerName: string;
+  customerPhone?: string;
   input: SimulatorInput;
   summary: {
     qualityName: string;
