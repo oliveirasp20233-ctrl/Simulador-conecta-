@@ -1,0 +1,6 @@
+{
+  "name": "CONECTA 5.0 — Simulador de Preços",
+  "description": "Simulador comercial de orçamentos DTF, tabela automática de preços e controle administrativo financeiro CONECTA 5.0.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
